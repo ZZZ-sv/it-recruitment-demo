@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.ResumeMapper">
+    
+    <!-- 基础结果映射 -->
+    <resultMap id="resumeMap" type="com.it_springboot.entity.Resume">
+        <id column="id" property="id"/>
+        <result column="seeker_id" property="seekerId"/>
+        <result column="resume_name" property="resumeName"/>
+        <result column="name" property="name"/>
+        <result column="gender" property="gender"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="expected_salary" property="expectedSalary"/>
+        <result column="work_experience_years" property="workExperienceYears"/>
+        <result column="education" property="education"/>
+        <result column="major" property="major"/>
+        <result column="school_name" property="schoolName"/>
+        <result column="major_name" property="majorName"/>
+        <result column="education_level" property="educationLevel"/>
+        <result column="enrollment_date" property="enrollmentDate"/>
+        <result column="graduation_date" property="graduationDate"/>
+        <result column="major_courses" property="majorCourses"/>
+        <result column="work_company_name" property="workCompanyName"/>
+        <result column="work_position_name" property="workPositionName"/>
+        <result column="work_entry_date" property="workEntryDate"/>
+        <result column="work_departure_date" property="workDepartureDate"/>
+        <result column="work_description" property="workDescription"/>
+        <result column="project_name" property="projectName"/>
+        <result column="project_start_date" property="projectStartDate"/>
+        <result column="project_end_date" property="projectEndDate"/>
+        <result column="project_description" property="projectDescription"/>
+        <result column="my_responsibilities" property="myResponsibilities"/>
+        <result column="project_achievements" property="projectAchievements"/>
+        <result column="work_experience" property="workExperience"/>
+        <result column="education_experience" property="educationExperience"/>
+        <result column="skills" property="skills"/>
+        <result column="project_experience" property="projectExperience"/>
+        <result column="self_evaluation" property="selfEvaluation"/>
+        <result column="expected_salary_min" property="expectedSalaryMin"/>
+        <result column="expected_salary_max" property="expectedSalaryMax"/>
+        <result column="attachment_path" property="attachmentPath"/>
+        <result column="photo_path" property="photoPath"/>
+        <result column="is_default" property="isDefault"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <!-- 根据ID查找简历 -->
+    <select id="findById" resultMap="resumeMap">
+        SELECT * FROM resume WHERE id = #{id}
+    </select>
+    
+    <!-- 根据求职者ID查找简历列表 -->
+    <select id="findBySeekerId" resultMap="resumeMap">
+        SELECT * FROM resume WHERE seeker_id = #{seekerId} ORDER BY create_time DESC
+    </select>
+    
+    <!-- 插入简历 -->
+    <insert id="insert" parameterType="com.it_springboot.entity.Resume" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO resume (
+            seeker_id, resume_name, name, gender, phone, email, expected_salary, work_experience_years,
+            education, major, school_name, major_name, education_level, enrollment_date, graduation_date, major_courses,
+            work_company_name, work_position_name, work_entry_date, work_departure_date, work_description,
+            project_name, project_start_date, project_end_date, project_description, my_responsibilities, project_achievements,
+            work_experience, education_experience, skills, project_experience, self_evaluation,
+            expected_salary_min, expected_salary_max, attachment_path, photo_path, is_default, create_time, update_time
+        ) VALUES (
+            #{seekerId}, #{resumeName}, #{name}, #{gender}, #{phone}, #{email}, #{expectedSalary}, #{workExperienceYears},
+            #{education}, #{major}, #{schoolName}, #{majorName}, #{educationLevel}, #{enrollmentDate}, #{graduationDate}, #{majorCourses},
+            #{workCompanyName}, #{workPositionName}, #{workEntryDate}, #{workDepartureDate}, #{workDescription},
+            #{projectName}, #{projectStartDate}, #{projectEndDate}, #{projectDescription}, #{myResponsibilities}, #{projectAchievements},
+            #{workExperience}, #{educationExperience}, #{skills}, #{projectExperience}, #{selfEvaluation},
+            #{expectedSalaryMin}, #{expectedSalaryMax}, #{attachmentPath}, #{photoPath}, #{isDefault}, NOW(), NOW()
+        )
+    </insert>
+    
+    <!-- 更新简历 -->
+    <update id="update" parameterType="com.it_springboot.entity.Resume">
+        UPDATE resume SET
+            resume_name = #{resumeName},
+            name = #{name},
+            gender = #{gender},
+            phone = #{phone},
+            email = #{email},
+            expected_salary = #{expectedSalary},
+            work_experience_years = #{workExperienceYears},
+            education = #{education},
+            major = #{major},
+            school_name = #{schoolName},
+            major_name = #{majorName},
+            education_level = #{educationLevel},
+            enrollment_date = #{enrollmentDate},
+            graduation_date = #{graduationDate},
+            major_courses = #{majorCourses},
+            work_company_name = #{workCompanyName},
+            work_position_name = #{workPositionName},
+            work_entry_date = #{workEntryDate},
+            work_departure_date = #{workDepartureDate},
+            work_description = #{workDescription},
+            project_name = #{projectName},
+            project_start_date = #{projectStartDate},
+            project_end_date = #{projectEndDate},
+            project_description = #{projectDescription},
+            my_responsibilities = #{myResponsibilities},
+            project_achievements = #{projectAchievements},
+            work_experience = #{workExperience},
+            education_experience = #{educationExperience},
+            skills = #{skills},
+            project_experience = #{projectExperience},
+            self_evaluation = #{selfEvaluation},
+            expected_salary_min = #{expectedSalaryMin},
+            expected_salary_max = #{expectedSalaryMax},
+            attachment_path = #{attachmentPath},
+            photo_path = #{photoPath},
+            is_default = #{isDefault},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 删除简历 -->
+    <delete id="deleteById">
+        DELETE FROM resume WHERE id = #{id}
+    </delete>
+    
+    <!-- 设置默认简历 -->
+    <update id="setDefaultResume">
+        UPDATE resume SET is_default = 0 WHERE seeker_id = #{seekerId};
+        UPDATE resume SET is_default = 1 WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.JobMatchWeightConfigMapper">
+
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.JobMatchWeightConfig">
+        <id column="id" property="id"/>
+        <result column="company_id" property="companyId"/>
+        <result column="position_id" property="positionId"/>
+        <result column="feature_name" property="featureName"/>
+        <result column="feature_code" property="featureCode"/>
+        <result column="weight" property="weight"/>
+        <result column="min_weight" property="minWeight"/>
+        <result column="max_weight" property="maxWeight"/>
+        <result column="description" property="description"/>
+        <result column="display_name" property="displayName"/>
+        <result column="is_enabled" property="isEnabled"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="display_limit" property="displayLimit"/>
+        <result column="created_by" property="createdBy"/>
+    </resultMap>
+
+    <select id="findByCompanyIdAndPositionId" resultMap="BaseResultMap">
+        SELECT * FROM job_match_weight_config
+        WHERE company_id = #{companyId} AND position_id = #{positionId}
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="findByPositionId" resultMap="BaseResultMap">
+        SELECT * FROM job_match_weight_config
+        WHERE position_id = #{positionId}
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="findByCompanyIdPositionIdAndFeatureCode" resultMap="BaseResultMap">
+        SELECT * FROM job_match_weight_config
+        WHERE company_id = #{companyId} AND position_id = #{positionId} AND feature_code = #{featureCode}
+    </select>
+
+    <select id="findDisplayLimitByCompanyIdAndPositionId" resultType="java.lang.Integer">
+        SELECT display_limit FROM job_match_weight_config
+        WHERE company_id = #{companyId} AND position_id = #{positionId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.JobMatchWeightConfig" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO job_match_weight_config (
+            company_id, position_id, feature_name, feature_code, weight,
+            min_weight, max_weight, description, display_name, is_enabled,
+            sort_order, display_limit, created_by
+        ) VALUES (
+            #{companyId}, #{positionId}, #{featureName}, #{featureCode}, #{weight},
+            #{minWeight}, #{maxWeight}, #{description}, #{displayName}, #{isEnabled},
+            #{sortOrder}, #{displayLimit}, #{createdBy}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.it_springboot.entity.JobMatchWeightConfig">
+        UPDATE job_match_weight_config
+        SET feature_name = #{featureName},
+            weight = #{weight},
+            min_weight = #{minWeight},
+            max_weight = #{maxWeight},
+            description = #{description},
+            display_name = #{displayName},
+            is_enabled = #{isEnabled},
+            sort_order = #{sortOrder},
+            display_limit = #{displayLimit}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteByCompanyIdAndPositionId">
+        DELETE FROM job_match_weight_config
+        WHERE company_id = #{companyId} AND position_id = #{positionId}
+    </delete>
+
+</mapper>

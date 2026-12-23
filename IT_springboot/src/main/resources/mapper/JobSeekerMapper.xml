@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.JobSeekerMapper">
+    
+    <!-- 基础结果映射 -->
+    <resultMap id="jobSeekerMap" type="com.it_springboot.entity.JobSeeker">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="real_name" property="realName"/>
+        <result column="gender" property="gender"/>
+        <result column="avatar" property="avatar"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+    </resultMap>
+    
+    <!-- 根据用户名查找求职者 -->
+    <select id="findByUsername" resultMap="jobSeekerMap">
+        SELECT * FROM job_seeker WHERE username = #{username}
+    </select>
+    
+    <!-- 根据手机号查找求职者 -->
+    <select id="findByPhone" resultMap="jobSeekerMap">
+        SELECT * FROM job_seeker WHERE phone = #{phone}
+    </select>
+    
+    <!-- 根据邮箱查找求职者 -->
+    <select id="findByEmail" resultMap="jobSeekerMap">
+        SELECT * FROM job_seeker WHERE email = #{email}
+    </select>
+    
+    <!-- 插入求职者 -->
+    <insert id="insert" parameterType="com.it_springboot.entity.JobSeeker">
+        INSERT INTO job_seeker (
+            username, password, phone, email, real_name, gender, avatar, 
+            status, create_time, update_time, last_login_time
+        ) VALUES (
+            #{username}, #{password}, #{phone}, #{email}, #{realName}, #{gender}, #{avatar}, 
+            #{status}, NOW(), NOW(), NULL
+        )
+    </insert>
+    
+    <!-- 更新最后登录时间 -->
+    <update id="updateLastLoginTime">
+        UPDATE job_seeker SET last_login_time = #{lastLoginTime}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <!-- 分页查询求职者列表 -->
+    <select id="findWithPagination" resultMap="jobSeekerMap">
+        SELECT * FROM job_seeker
+        <if test="whereClause != null and whereClause != ''">
+            WHERE ${whereClause}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <!-- 更新求职者状态 -->
+    <update id="updateStatus">
+        UPDATE job_seeker SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <!-- 重置求职者密码 -->
+    <update id="resetPassword">
+        UPDATE job_seeker SET password = #{newPassword}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 更新求职者密码 -->
+    <update id="updatePassword">
+        UPDATE job_seeker SET password = #{password}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID查找求职者 -->
+    <select id="findById" resultMap="jobSeekerMap">
+        SELECT * FROM job_seeker WHERE id = #{id}
+    </select>
+
+    <!-- 删除求职者 -->
+    <delete id="deleteById">
+        DELETE FROM job_seeker WHERE id = #{id}
+    </delete>
+    
+    <!-- 批量删除求职者 -->
+    <delete id="batchDelete">
+        DELETE FROM job_seeker WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 更新求职者信息 -->
+    <update id="updateProfile">
+        UPDATE job_seeker 
+        SET real_name = #{realName}, 
+            phone = #{phone}, 
+            email = #{email}, 
+            gender = #{gender},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新求职者头像 -->
+    <update id="updateAvatar">
+        UPDATE job_seeker 
+        SET avatar = #{avatar}, 
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新求职者手机号 -->
+    <update id="updatePhone">
+        UPDATE job_seeker 
+        SET phone = #{phone}, 
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 获取求职者总数 -->
+    <select id="getTotal" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_seeker
+        <if test="whereClause != null and whereClause != ''">
+            WHERE ${whereClause}
+        </if>
+    </select>
+
+    <!-- 统计总求职者数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM job_seeker
+    </select>
+
+    <!-- 统计今日活跃求职者数 -->
+    <select id="countActiveToday" resultType="int">
+        SELECT COUNT(*) FROM job_seeker 
+        WHERE DATE(last_login_time) = CURDATE()
+    </select>
+
+    <!-- 统计今日新增求职者数 -->
+    <select id="countNewToday" resultType="int">
+        SELECT COUNT(*) FROM job_seeker 
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 按日期统计活跃求职者数 -->
+    <select id="countActiveByDate" resultType="int">
+        SELECT COUNT(*) FROM job_seeker 
+        WHERE DATE(last_login_time) = #{date}
+    </select>
+
+    <!-- 按日期统计新增求职者数 -->
+    <select id="countNewByDate" resultType="int">
+        SELECT COUNT(*) FROM job_seeker 
+        WHERE DATE(create_time) = #{date}
+    </select>
+</mapper>

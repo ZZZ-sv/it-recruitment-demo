@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.AiChatMessageMapper">
+
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.AiChatMessage">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="user_type" property="userType" jdbcType="VARCHAR"/>
+        <result column="role" property="role" jdbcType="VARCHAR"/>
+        <result column="content" property="content" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.AiChatMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO aichat_message (user_id, user_type, role, content, create_time)
+        VALUES (#{userId}, #{userType}, #{role}, #{content}, #{createTime})
+    </insert>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT id, user_id, user_type, role, content, create_time
+        FROM aichat_message
+        WHERE user_id = #{userId} AND user_type = #{userType}
+        ORDER BY create_time ASC
+    </select>
+
+    <delete id="deleteByUserId">
+        DELETE FROM aichat_message
+        WHERE user_id = #{userId} AND user_type = #{userType}
+    </delete>
+
+</mapper>

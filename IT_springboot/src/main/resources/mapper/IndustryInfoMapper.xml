@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.IndustryInfoMapper">
+
+    <resultMap id="IndustryInfoResultMap" type="com.it_springboot.entity.IndustryInfo">
+        <id column="id" property="id" />
+        <result column="industry_name" property="industryName" />
+        <result column="industry_desc" property="industryDesc" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <select id="findWithPagination" resultMap="IndustryInfoResultMap">
+        SELECT id, industry_name, industry_desc, create_time, update_time
+        FROM industry_info
+        WHERE ${whereClause}
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*)
+        FROM industry_info
+        WHERE ${whereClause}
+    </select>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.IndustryInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO industry_info (industry_name, industry_desc, create_time, update_time)
+        VALUES (#{industryName}, #{industryDesc}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.it_springboot.entity.IndustryInfo">
+        UPDATE industry_info
+        SET industry_name = #{industryName}, industry_desc = #{industryDesc}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM industry_info WHERE id = #{id}
+    </delete>
+
+    <delete id="batchDelete">
+        DELETE FROM industry_info WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    
+    <select id="getById" resultMap="IndustryInfoResultMap">
+        SELECT id, industry_name, industry_desc, create_time, update_time
+        FROM industry_info
+        WHERE id = #{id}
+    </select>
+    
+    <select id="getByIndustryName" resultMap="IndustryInfoResultMap">
+        SELECT id, industry_name, industry_desc, create_time, update_time
+        FROM industry_info
+        WHERE industry_name = #{industryName}
+    </select>
+    
+    <select id="getAllIndustries" resultMap="IndustryInfoResultMap">
+        SELECT id, industry_name, industry_desc, create_time, update_time
+        FROM industry_info
+        ORDER BY create_time DESC
+    </select>
+</mapper>

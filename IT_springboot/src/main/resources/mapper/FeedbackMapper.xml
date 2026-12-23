@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.FeedbackMapper">
+
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.Feedback">
+        <id column="id" property="id"/>
+        <result column="seeker_id" property="seekerId"/>
+        <result column="type" property="type"/>
+        <result column="content" property="content"/>
+        <result column="contact" property="contact"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="reply_time" property="replyTime"/>
+        <result column="reply_content" property="replyContent"/>
+        <result column="reply_admin_id" property="replyAdminId"/>
+        <result column="is_read" property="isRead"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.Feedback">
+        INSERT INTO feedback (seeker_id, type, content, contact, status, create_time)
+        VALUES (#{seekerId}, #{type}, #{content}, #{contact}, #{status}, #{createTime})
+    </insert>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM feedback ORDER BY create_time DESC
+    </select>
+
+    <select id="findByStatus" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+        SELECT * FROM feedback WHERE status = #{status} ORDER BY create_time DESC
+    </select>
+
+    <select id="findById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM feedback WHERE id = #{id}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE feedback SET status = #{param2} WHERE id = #{param1}
+    </update>
+
+    <update id="updateReply" parameterType="com.it_springboot.entity.Feedback">
+        UPDATE feedback 
+        SET status = #{status}, reply_content = #{replyContent}, reply_time = #{replyTime}, reply_admin_id = #{replyAdminId}, is_read = #{isRead}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateIsRead" parameterType="java.lang.Long">
+        UPDATE feedback SET is_read = 1 WHERE id = #{id}
+    </update>
+
+    <select id="findWithPage" resultMap="BaseResultMap">
+        SELECT * FROM feedback
+        <where>
+            <if test="searchType == 'type' and keyword != null and keyword != ''">
+                AND type = #{keyword}
+            </if>
+            <if test="searchType == 'status' and keyword != null and keyword != ''">
+                AND status = #{keyword}
+            </if>
+            <if test="searchType == 'seekerId' and keyword != null and keyword != ''">
+                AND seeker_id = #{keyword}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="count" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM feedback
+        <where>
+            <if test="searchType == 'type' and keyword != null and keyword != ''">
+                AND type = #{keyword}
+            </if>
+            <if test="searchType == 'status' and keyword != null and keyword != ''">
+                AND status = #{keyword}
+            </if>
+            <if test="searchType == 'seekerId' and keyword != null and keyword != ''">
+                AND seeker_id = #{keyword}
+            </if>
+        </where>
+    </select>
+
+    <select id="findBySeekerId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT * FROM feedback WHERE seeker_id = #{seekerId} ORDER BY create_time DESC
+    </select>
+    
+    <select id="findBySeekerIdWithPage" resultMap="BaseResultMap">
+        SELECT * FROM feedback WHERE seeker_id = #{param1} ORDER BY create_time DESC LIMIT #{param2}, #{param3}
+    </select>
+    
+    <select id="countBySeekerId" parameterType="java.lang.Long" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM feedback WHERE seeker_id = #{seekerId}
+    </select>
+
+</mapper>

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.ChatMessageMapper">
+
+    <resultMap id="ChatMessageDTOMap" type="com.it_springboot.dto.ChatMessageDTO">
+        <id property="id" column="id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="senderType" column="sender_type"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="receiverType" column="receiver_type"/>
+        <result property="content" column="content"/>
+        <result property="jobId" column="job_id"/>
+
+        <result property="createTime" column="create_time"/>
+        <result property="isRead" column="is_read"/>
+        <result property="senderName" column="sender_name"/>
+        <result property="receiverName" column="receiver_name"/>
+        <result property="senderAvatar" column="sender_avatar"/>
+        <result property="receiverAvatar" column="receiver_avatar"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.ChatMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO chat_message (sender_id, sender_type, receiver_id, receiver_type, content, job_id, is_read)
+        VALUES (#{senderId}, #{senderType}, #{receiverId}, #{receiverType}, #{content}, #{jobId}, #{isRead})
+    </insert>
+
+    <select id="selectById" parameterType="long" resultMap="ChatMessageDTOMap">
+        SELECT * FROM chat_message WHERE id = #{id}
+    </select>
+
+    <select id="selectByUserId" resultMap="ChatMessageDTOMap">
+        SELECT 
+            cm.*,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.real_name
+                WHEN cm.sender_type = 'company' THEN c_sender.company_name
+            END AS sender_name,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.real_name
+                WHEN cm.receiver_type = 'company' THEN c_receiver.company_name
+            END AS receiver_name,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.avatar
+                WHEN cm.sender_type = 'company' THEN c_sender.logo
+            END AS sender_avatar,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.avatar
+                WHEN cm.receiver_type = 'company' THEN c_receiver.logo
+            END AS receiver_avatar
+        FROM chat_message cm
+        LEFT JOIN job_seeker js_sender ON cm.sender_id = js_sender.id AND cm.sender_type = 'jobseeker'
+        LEFT JOIN company c_sender ON cm.sender_id = c_sender.id AND cm.sender_type = 'company'
+        LEFT JOIN job_seeker js_receiver ON cm.receiver_id = js_receiver.id AND cm.receiver_type = 'jobseeker'
+        LEFT JOIN company c_receiver ON cm.receiver_id = c_receiver.id AND cm.receiver_type = 'company'
+        WHERE (cm.sender_id = #{userId} AND cm.sender_type = #{userType})
+           OR (cm.receiver_id = #{userId} AND cm.receiver_type = #{userType})
+        ORDER BY cm.create_time DESC
+    </select>
+
+    <select id="selectByConversation" resultMap="ChatMessageDTOMap">
+        SELECT 
+            cm.*,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.real_name
+                WHEN cm.sender_type = 'company' THEN c_sender.company_name
+            END AS sender_name,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.real_name
+                WHEN cm.receiver_type = 'company' THEN c_receiver.company_name
+            END AS receiver_name,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.avatar
+                WHEN cm.sender_type = 'company' THEN c_sender.logo
+            END AS sender_avatar,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.avatar
+                WHEN cm.receiver_type = 'company' THEN c_receiver.logo
+            END AS receiver_avatar
+        FROM chat_message cm
+        LEFT JOIN job_seeker js_sender ON cm.sender_id = js_sender.id AND cm.sender_type = 'jobseeker'
+        LEFT JOIN company c_sender ON cm.sender_id = c_sender.id AND cm.sender_type = 'company'
+        LEFT JOIN job_seeker js_receiver ON cm.receiver_id = js_receiver.id AND cm.receiver_type = 'jobseeker'
+        LEFT JOIN company c_receiver ON cm.receiver_id = c_receiver.id AND cm.receiver_type = 'company'
+        WHERE ((cm.sender_id = #{userId} AND cm.sender_type = #{userType} 
+                AND cm.receiver_id = #{otherUserId} AND cm.receiver_type = #{otherUserType})
+               OR (cm.sender_id = #{otherUserId} AND cm.sender_type = #{otherUserType} 
+                   AND cm.receiver_id = #{userId} AND cm.receiver_type = #{userType}))
+          <if test="jobId != null and jobId != 0">
+              AND cm.job_id = #{jobId}
+          </if>
+          <if test="jobId == null or jobId == 0">
+              AND cm.job_id IS NULL
+          </if>
+        ORDER BY cm.create_time ASC
+    </select>
+
+    <update id="updateReadStatus">
+        UPDATE chat_message 
+        SET is_read = 1 
+        WHERE sender_id = #{senderId} 
+          AND sender_type = #{senderType}
+          AND receiver_id = #{receiverId} 
+          AND receiver_type = #{receiverType}
+          AND is_read = 0
+          <if test="jobId != null">
+              AND job_id = #{jobId}
+          </if>
+    </update>
+
+    <select id="selectUnreadMessages" resultMap="ChatMessageDTOMap">
+        SELECT 
+            cm.*,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.real_name
+                WHEN cm.sender_type = 'company' THEN c_sender.company_name
+            END AS sender_name,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.real_name
+                WHEN cm.receiver_type = 'company' THEN c_receiver.company_name
+            END AS receiver_name,
+            CASE 
+                WHEN cm.sender_type = 'jobseeker' THEN js_sender.avatar
+                WHEN cm.sender_type = 'company' THEN c_sender.logo
+            END AS sender_avatar,
+            CASE 
+                WHEN cm.receiver_type = 'jobseeker' THEN js_receiver.avatar
+                WHEN cm.receiver_type = 'company' THEN c_receiver.logo
+            END AS receiver_avatar
+        FROM chat_message cm
+        LEFT JOIN job_seeker js_sender ON cm.sender_id = js_sender.id AND cm.sender_type = 'jobseeker'
+        LEFT JOIN company c_sender ON cm.sender_id = c_sender.id AND cm.sender_type = 'company'
+        LEFT JOIN job_seeker js_receiver ON cm.receiver_id = js_receiver.id AND cm.receiver_type = 'jobseeker'
+        LEFT JOIN company c_receiver ON cm.receiver_id = c_receiver.id AND cm.receiver_type = 'company'
+        WHERE cm.receiver_id = #{userId} 
+          AND cm.receiver_type = #{userType}
+          AND cm.is_read = 0
+        ORDER BY cm.create_time DESC
+    </select>
+
+    <resultMap id="ConversationDTOMap" type="com.it_springboot.dto.ConversationDTO">
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="avatar" column="avatar"/>
+        <result property="lastMessage" column="last_message"/>
+        <result property="lastMessageTime" column="last_message_time"/>
+        <result property="unreadCount" column="unread_count"/>
+        <result property="status" column="status"/>
+        <result property="jobId" column="job_id"/>
+    </resultMap>
+
+    <select id="selectConversations" resultMap="ConversationDTOMap">
+        SELECT 
+            conv.other_user_id AS user_id,
+            CASE 
+                WHEN #{userType} = 'company' THEN js.real_name
+                WHEN #{userType} = 'jobseeker' THEN c.company_name
+            END AS name,
+            CASE 
+                WHEN #{userType} = 'company' THEN js.avatar
+                WHEN #{userType} = 'jobseeker' THEN c.logo
+            END AS avatar,
+            latest_msg.content AS last_message,
+            latest_msg.create_time AS last_message_time,
+            COUNT(CASE WHEN cm.is_read = 0 AND cm.receiver_id = #{userId} AND cm.receiver_type = #{userType} THEN 1 END) AS unread_count,
+            '在线' AS status,
+            latest_msg.job_id AS job_id
+        FROM (
+            SELECT 
+                CASE 
+                    WHEN cm.sender_id = #{userId} AND cm.sender_type = #{userType} THEN cm.receiver_id
+                    ELSE cm.sender_id
+                END AS other_user_id,
+                MAX(cm.id) AS max_id
+            FROM chat_message cm
+            WHERE (cm.sender_id = #{userId} AND cm.sender_type = #{userType})
+               OR (cm.receiver_id = #{userId} AND cm.receiver_type = #{userType})
+            GROUP BY CASE 
+                WHEN cm.sender_id = #{userId} AND cm.sender_type = #{userType} THEN cm.receiver_id
+                ELSE cm.sender_id
+            END
+        ) conv
+        INNER JOIN chat_message latest_msg ON latest_msg.id = conv.max_id
+        LEFT JOIN job_seeker js ON conv.other_user_id = js.id
+        LEFT JOIN company c ON conv.other_user_id = c.id
+        LEFT JOIN chat_message cm ON (
+            (cm.sender_id = conv.other_user_id AND cm.receiver_id = #{userId} AND cm.receiver_type = #{userType})
+            OR (cm.sender_id = #{userId} AND cm.sender_type = #{userType} AND cm.receiver_id = conv.other_user_id)
+        )
+        GROUP BY conv.other_user_id, js.real_name, c.company_name, js.avatar, c.logo, latest_msg.content, latest_msg.create_time, latest_msg.job_id
+        ORDER BY latest_msg.create_time DESC
+    </select>
+
+    <select id="getAvatarInfo" resultType="java.util.Map">
+        SELECT 
+            <choose>
+                <when test="senderType == 'jobseeker'">
+                    (SELECT avatar FROM job_seeker WHERE id = #{senderId}) AS senderAvatar
+                </when>
+                <when test="senderType == 'company'">
+                    (SELECT logo FROM company WHERE id = #{senderId}) AS senderAvatar
+                </when>
+                <otherwise>
+                    NULL AS senderAvatar
+                </otherwise>
+            </choose>,
+            <choose>
+                <when test="receiverType == 'jobseeker'">
+                    (SELECT avatar FROM job_seeker WHERE id = #{receiverId}) AS receiverAvatar
+                </when>
+                <when test="receiverType == 'company'">
+                    (SELECT logo FROM company WHERE id = #{receiverId}) AS receiverAvatar
+                </when>
+                <otherwise>
+                    NULL AS receiverAvatar
+                </otherwise>
+            </choose>
+    </select>
+
+</mapper>

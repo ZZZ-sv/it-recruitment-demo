@@ -1,0 +1,439 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.DeliveryRecordMapper">
+    
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.DeliveryRecord">
+        <id column="id" property="id"/>
+        <result column="seeker_id" property="seekerId"/>
+        <result column="position_id" property="positionId"/>
+        <result column="resume_id" property="resumeId"/>
+        <result column="status" property="status"/>
+        <result column="delivery_time" property="deliveryTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM delivery_record WHERE id = #{id}
+    </select>
+    
+    <select id="findBySeekerId" resultMap="BaseResultMap">
+        SELECT * FROM delivery_record WHERE seeker_id = #{seekerId}
+    </select>
+    
+    <select id="findByPositionId" resultMap="BaseResultMap">
+        SELECT * FROM delivery_record WHERE position_id = #{positionId}
+    </select>
+    
+    <select id="findBySeekerIdAndStatus" resultMap="BaseResultMap">
+        SELECT * FROM delivery_record 
+        WHERE seeker_id = #{seekerId} AND status = #{status}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO delivery_record 
+        (seeker_id, position_id, resume_id, status, delivery_time, update_time)
+        VALUES 
+        (#{seekerId}, #{positionId}, #{resumeId}, #{status}, NOW(), NOW())
+    </insert>
+    
+    <update id="updateById">
+        UPDATE delivery_record 
+        <set>
+            <if test="seekerId != null">seeker_id = #{seekerId},</if>
+            <if test="positionId != null">position_id = #{positionId},</if>
+            <if test="resumeId != null">resume_id = #{resumeId},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE delivery_record SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <delete id="deleteById">
+        DELETE FROM delivery_record WHERE id = #{id}
+    </delete>
+    
+    <delete id="deleteBySeekerIdAndPositionId">
+        DELETE FROM delivery_record WHERE seeker_id = #{seekerId} AND position_id = #{positionId}
+    </delete>
+    
+    <select id="exists" resultType="boolean">
+        SELECT COUNT(*) > 0 FROM delivery_record 
+        WHERE seeker_id = #{seekerId} AND position_id = #{positionId}
+    </select>
+    
+    <select id="countByPositionId" resultType="int">
+        SELECT COUNT(*) FROM delivery_record WHERE position_id = #{positionId}
+    </select>
+
+    <select id="getTotal" resultType="int">
+        SELECT COUNT(*) FROM delivery_record
+        <if test="whereClause != null and whereClause != ''">
+            WHERE ${whereClause}
+        </if>
+    </select>
+
+    <select id="getCompanyDeliveryCount" resultType="int">
+        SELECT COUNT(*) FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE jp.company_id = #{companyId}
+    </select>
+
+    <select id="getJobPopularityStats" resultType="java.util.Map">
+        SELECT jp.title as name, COUNT(dr.id) as value
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE dr.delivery_time >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY jp.id, jp.title
+        ORDER BY value DESC
+        LIMIT 10
+    </select>
+
+    <select id="getDeliveryTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(dr.delivery_time, '%Y-%m-%d') as date, COUNT(dr.id) as value
+        FROM delivery_record dr
+        WHERE dr.delivery_time >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        GROUP BY DATE_FORMAT(dr.delivery_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <select id="getCompanyJobPopularity" resultType="java.util.Map">
+        SELECT jp.title as name, COUNT(dr.id) as value
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE dr.delivery_time >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        AND jp.company_id = #{companyId}
+        GROUP BY jp.id, jp.title
+        ORDER BY value DESC
+        LIMIT 10
+    </select>
+
+    <select id="getCompanyDeliveryTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(dr.delivery_time, '%Y-%m-%d') as date, COUNT(dr.id) as value
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE dr.delivery_time >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        AND jp.company_id = #{companyId}
+        GROUP BY DATE_FORMAT(dr.delivery_time, '%Y-%m-%d')
+        ORDER BY date
+    </select>
+
+    <resultMap id="DeliveryRecordDTOMap" type="com.it_springboot.dto.DeliveryRecordDTO">
+        <id column="id" property="id"/>
+        <result column="seeker_id" property="seekerId"/>
+        <result column="position_id" property="positionId"/>
+        <result column="resume_id" property="resumeId"/>
+        <result column="status" property="status"/>
+        <result column="delivery_time" property="deliveryTime"/>
+        <result column="update_time" property="updateTime"/>
+        <association property="jobPosition" javaType="com.it_springboot.entity.JobPosition">
+            <id column="job_id" property="id"/>
+            <result column="company_id" property="companyId"/>
+            <result column="company_name" property="companyName"/>
+            <result column="company_logo" property="companyLogo"/>
+            <result column="title" property="title"/>
+            <result column="category" property="category"/>
+            <result column="salary_min" property="salaryMin"/>
+            <result column="salary_max" property="salaryMax"/>
+            <result column="salary_unit" property="salaryUnit"/>
+            <result column="work_city" property="workCity"/>
+            <result column="experience_required" property="experienceRequired"/>
+            <result column="education_required" property="educationRequired"/>
+            <result column="work_type" property="workType"/>
+            <result column="job_status" property="status"/>
+        </association>
+        <association property="resume" javaType="com.it_springboot.entity.Resume">
+            <id column="resume_id" property="id"/>
+            <result column="resume_name" property="resumeName"/>
+            <result column="name" property="name"/>
+            <result column="phone" property="phone"/>
+            <result column="email" property="email"/>
+            <result column="education" property="education"/>
+            <result column="major" property="major"/>
+        </association>
+    </resultMap>
+
+    <select id="findDeliveryRecordsWithDetails" resultMap="DeliveryRecordDTOMap">
+        SELECT 
+            dr.id,
+            dr.seeker_id,
+            dr.position_id,
+            dr.resume_id,
+            dr.status,
+            dr.delivery_time,
+            dr.update_time,
+            jp.id as job_id,
+            jp.company_id,
+            c.company_name,
+            c.logo as company_logo,
+            jp.title,
+            jp.category,
+            jp.salary_min,
+            jp.salary_max,
+            jp.salary_unit,
+            jp.work_city,
+            jp.experience_required,
+            jp.education_required,
+            jp.work_type,
+            jp.status as job_status,
+            r.resume_name,
+            r.name,
+            r.phone,
+            r.email,
+            r.education,
+            r.major
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        LEFT JOIN company c ON jp.company_id = c.id
+        LEFT JOIN resume r ON dr.resume_id = r.id
+        WHERE dr.seeker_id = #{seekerId}
+        ORDER BY dr.delivery_time DESC
+    </select>
+
+    <select id="findCompanyDeliveryRecordsGroupedByJob" resultType="java.util.Map">
+        SELECT 
+            jp.id as positionId,
+            jp.title,
+            jp.category,
+            jp.work_city as workCity,
+            jp.salary_min as salaryMin,
+            jp.salary_max as salaryMax,
+            jp.salary_unit as salaryUnit,
+            jp.experience_required as experienceRequired,
+            jp.education_required as educationRequired,
+            jp.work_type as workType,
+            jp.status,
+            COUNT(dr.id) as deliveryCount
+        FROM job_position jp
+        LEFT JOIN delivery_record dr ON jp.id = dr.position_id
+        WHERE jp.company_id = #{companyId}
+        GROUP BY jp.id, jp.title, jp.category, jp.work_city, jp.salary_min, jp.salary_max, 
+                 jp.salary_unit, jp.experience_required, jp.education_required, jp.work_type, jp.status
+        ORDER BY jp.id DESC
+    </select>
+
+    <select id="findDeliveryRecordsByPositionId" resultType="java.util.Map">
+        SELECT 
+            dr.id,
+            dr.seeker_id as seekerId,
+            dr.position_id as positionId,
+            dr.resume_id as resumeId,
+            dr.status,
+            dr.delivery_time as deliveryTime,
+            dr.update_time as updateTime,
+            js.username as seekerUsername,
+            js.real_name as seekerRealName,
+            js.phone as seekerPhone,
+            js.email as seekerEmail,
+            js.gender as seekerGender,
+            js.avatar as seekerAvatar,
+            r.resume_name as resumeName,
+            r.education as resumeEducation,
+            r.major as resumeMajor
+        FROM delivery_record dr
+        LEFT JOIN job_seeker js ON dr.seeker_id = js.id
+        LEFT JOIN resume r ON dr.resume_id = r.id
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE dr.position_id = #{positionId} AND jp.company_id = #{companyId}
+        ORDER BY dr.delivery_time DESC
+    </select>
+
+    <select id="checkResumeDeliveredToCompany" resultType="boolean">
+        SELECT COUNT(*) > 0
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        WHERE dr.resume_id = #{resumeId} AND jp.company_id = #{companyId}
+    </select>
+
+    <select id="findJobPositionById" resultType="com.it_springboot.entity.JobPosition">
+        SELECT * FROM job_position WHERE id = #{positionId}
+    </select>
+
+    <select id="findAllDeliveryRecordsForAdmin" resultType="java.util.Map">
+        SELECT 
+            dr.id,
+            c.id as companyId,
+            jp.id as positionId,
+            c.company_name as companyName,
+            jp.title as jobTitle,
+            js.real_name as jobSeekerName,
+            r.resume_name as resume,
+            dr.status,
+            dr.delivery_time as deliveryTime
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        LEFT JOIN company c ON jp.company_id = c.id
+        LEFT JOIN job_seeker js ON dr.seeker_id = js.id
+        LEFT JOIN resume r ON dr.resume_id = r.id
+        ORDER BY dr.delivery_time DESC
+    </select>
+
+    <select id="findAllDeliveryRecordsForAdminWithPagination" resultType="java.util.Map">
+        SELECT 
+            dr.id,
+            c.id as companyId,
+            jp.id as positionId,
+            c.company_name as companyName,
+            jp.title as jobTitle,
+            js.real_name as jobSeekerName,
+            r.resume_name as resume,
+            dr.status,
+            dr.delivery_time as deliveryTime
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        LEFT JOIN company c ON jp.company_id = c.id
+        LEFT JOIN job_seeker js ON dr.seeker_id = js.id
+        LEFT JOIN resume r ON dr.resume_id = r.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'companyName'">
+                        AND c.company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'jobTitle'">
+                        AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'jobSeekerName'">
+                        AND js.real_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <otherwise>
+                        AND (c.company_name LIKE CONCAT('%', #{keyword}, '%')
+                             OR jp.title LIKE CONCAT('%', #{keyword}, '%')
+                             OR js.real_name LIKE CONCAT('%', #{keyword}, '%'))
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY dr.delivery_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAllDeliveryRecordsForAdmin" resultType="int">
+        SELECT COUNT(*)
+        FROM delivery_record dr
+        LEFT JOIN job_position jp ON dr.position_id = jp.id
+        LEFT JOIN company c ON jp.company_id = c.id
+        LEFT JOIN job_seeker js ON dr.seeker_id = js.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'companyName'">
+                        AND c.company_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'jobTitle'">
+                        AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'jobSeekerName'">
+                        AND js.real_name LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <otherwise>
+                        AND (c.company_name LIKE CONCAT('%', #{keyword}, '%')
+                             OR jp.title LIKE CONCAT('%', #{keyword}, '%')
+                             OR js.real_name LIKE CONCAT('%', #{keyword}, '%'))
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+    </select>
+
+    <select id="getResumeIdByDeliveryId" resultType="java.lang.Long">
+        SELECT resume_id FROM delivery_record WHERE id = #{deliveryId}
+    </select>
+
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT * FROM delivery_record
+    </select>
+
+    <select id="getRecruitmentConversionRate" resultType="java.util.Map">
+        SELECT
+            DATE_FORMAT(dr.delivery_time, '%Y-%m') AS month,
+            COUNT(DISTINCT dr.id) AS total_deliveries,
+            COUNT(DISTINCT CASE WHEN dr.status IN (1, 2, 3) THEN dr.id END) AS viewed,
+            COUNT(DISTINCT CASE WHEN dr.status IN (2, 3) THEN dr.id END) AS passed_screening,
+            COUNT(DISTINCT CASE WHEN dr.status = 3 THEN dr.id END) AS interview,
+            COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) AS hired,
+            ROUND(COUNT(DISTINCT CASE WHEN dr.status IN (1, 2, 3) THEN dr.id END) / COUNT(DISTINCT dr.id) * 100, 2) AS view_rate,
+            ROUND(COUNT(DISTINCT CASE WHEN dr.status IN (2, 3) THEN dr.id END) / COUNT(DISTINCT dr.id) * 100, 2) AS screening_rate,
+            ROUND(COUNT(DISTINCT CASE WHEN dr.status = 3 THEN dr.id END) / COUNT(DISTINCT dr.id) * 100, 2) AS interview_rate,
+            ROUND(COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) / COUNT(DISTINCT dr.id) * 100, 2) AS hire_rate
+        FROM delivery_record dr
+        INNER JOIN job_position jp ON dr.position_id = jp.id
+        WHERE jp.company_id = #{companyId}
+        GROUP BY DATE_FORMAT(dr.delivery_time, '%Y-%m')
+        ORDER BY month DESC
+        LIMIT 12
+    </select>
+
+    <select id="getInterviewPassRate" resultType="java.util.Map">
+        SELECT
+            COUNT(DISTINCT CASE WHEN dr.status = 3 THEN dr.id END) AS total_interviews,
+            COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) AS passed_interviews,
+            ROUND(COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) / 
+                NULLIF(COUNT(DISTINCT CASE WHEN dr.status IN (3, 4) THEN dr.id END), 0) * 100, 2) AS pass_rate
+        FROM delivery_record dr
+        INNER JOIN job_position jp ON dr.position_id = jp.id
+        WHERE jp.company_id = #{companyId} AND dr.status >= 3
+    </select>
+
+    <select id="getAverageRecruitmentCycle" resultType="java.util.Map">
+        SELECT
+            COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) AS total_hired,
+            MIN(TIMESTAMPDIFF(DAY, dr.delivery_time, dr.update_time)) AS min_days,
+            MAX(TIMESTAMPDIFF(DAY, dr.delivery_time, dr.update_time)) AS max_days,
+            ROUND(AVG(CASE WHEN dr.status = 4 THEN TIMESTAMPDIFF(DAY, dr.delivery_time, dr.update_time) END), 1) AS avg_days
+        FROM delivery_record dr
+        INNER JOIN job_position jp ON dr.position_id = jp.id
+        WHERE jp.company_id = #{companyId}
+    </select>
+
+    <select id="getResumeMatchRate" resultType="java.util.Map">
+        SELECT
+            jp.id AS position_id,
+            jp.title AS position_title,
+            COUNT(DISTINCT dr.id) AS delivery_count,
+            COUNT(DISTINCT CASE 
+                WHEN dr.status IN (2, 3, 4) THEN dr.id 
+            END) AS matched_count,
+            ROUND(COUNT(DISTINCT CASE 
+                WHEN dr.status IN (2, 3, 4) THEN dr.id 
+            END) / NULLIF(COUNT(DISTINCT dr.id), 0) * 100, 2) AS match_rate
+        FROM job_position jp
+        LEFT JOIN delivery_record dr ON jp.id = dr.position_id
+        WHERE jp.company_id = #{companyId}
+        GROUP BY jp.id, jp.title
+        ORDER BY delivery_count DESC
+    </select>
+
+    <select id="getRecruitmentFunnel" resultType="java.util.Map">
+        SELECT
+            COUNT(DISTINCT CASE WHEN dr.id IS NOT NULL THEN dr.id END) AS total_deliveries,
+            COUNT(DISTINCT CASE WHEN dr.status >= 1 THEN dr.id END) AS viewed,
+            COUNT(DISTINCT CASE WHEN dr.status >= 2 THEN dr.id END) AS passed_screening,
+            COUNT(DISTINCT CASE WHEN dr.status >= 3 THEN dr.id END) AS interview,
+            COUNT(DISTINCT CASE WHEN dr.status = 4 THEN dr.id END) AS hired
+        FROM delivery_record dr
+        INNER JOIN job_position jp ON dr.position_id = jp.id
+        WHERE jp.company_id = #{companyId}
+    </select>
+
+    <!-- 统计总投递数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM delivery_record
+    </select>
+
+    <!-- 统计今日投递数 -->
+    <select id="countToday" resultType="int">
+        SELECT COUNT(*) FROM delivery_record 
+        WHERE DATE(delivery_time) = CURDATE()
+    </select>
+
+    <!-- 按状态统计投递数 -->
+    <select id="countByStatus" resultType="int">
+        SELECT COUNT(*) FROM delivery_record 
+        WHERE status = #{status}
+    </select>
+</mapper>

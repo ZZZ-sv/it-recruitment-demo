@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.it_springboot.mapper.SystemLogMapper">
+    <resultMap id="systemLogMap" type="com.it_springboot.entity.SystemLog">
+        <id column="id" property="id" />
+        <result column="action" property="action" />
+        <result column="content" property="content" />
+        <result column="operator" property="operator" />
+        <result column="ip" property="ip" />
+        <result column="type" property="type" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+
+    <insert id="insert" parameterType="com.it_springboot.entity.SystemLog">
+        INSERT INTO system_log (action, content, operator, ip, type, create_time)
+        VALUES (#{action}, #{content}, #{operator}, #{ip}, #{type}, NOW())
+    </insert>
+
+    <select id="selectByPage" parameterType="java.util.Map" resultMap="systemLogMap">
+        SELECT * FROM system_log
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'action'">
+                        AND action LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'operator'">
+                        AND operator LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'ip'">
+                        AND ip LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'type'">
+                        AND type LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <otherwise>
+                        AND (action LIKE CONCAT('%', #{keyword}, '%') OR
+                             content LIKE CONCAT('%', #{keyword}, '%') OR
+                             operator LIKE CONCAT('%', #{keyword}, '%') OR
+                             ip LIKE CONCAT('%', #{keyword}, '%') OR
+                             type LIKE CONCAT('%', #{keyword}, '%'))
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+        LIMIT #{start}, #{pageSize}
+    </select>
+
+    <select id="countByParams" parameterType="java.util.Map" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM system_log
+        <where>
+            <if test="keyword != null and keyword != ''">
+                <choose>
+                    <when test="searchType == 'action'">
+                        AND action LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'operator'">
+                        AND operator LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'ip'">
+                        AND ip LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <when test="searchType == 'type'">
+                        AND type LIKE CONCAT('%', #{keyword}, '%')
+                    </when>
+                    <otherwise>
+                        AND (action LIKE CONCAT('%', #{keyword}, '%') OR
+                             content LIKE CONCAT('%', #{keyword}, '%') OR
+                             operator LIKE CONCAT('%', #{keyword}, '%') OR
+                             ip LIKE CONCAT('%', #{keyword}, '%') OR
+                             type LIKE CONCAT('%', #{keyword}, '%'))
+                    </otherwise>
+                </choose>
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteByIds">
+        DELETE FROM system_log WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+</mapper>

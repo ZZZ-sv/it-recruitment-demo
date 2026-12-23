@@ -1,0 +1,12 @@
+.git/
+.idea/
+.env
+*.zip
+测试.md
+IT_vue/node_modules/
+IT_vue/dist/
+IT_springboot/target/
+publish/
+node-server/
+miniprogram/
+it_recruitment_clean.sql

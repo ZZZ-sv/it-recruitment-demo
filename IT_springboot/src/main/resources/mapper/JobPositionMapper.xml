@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.JobPositionMapper">
+    
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.JobPosition">
+        <id column="id" property="id"/>
+        <result column="company_id" property="companyId"/>
+        <result column="company_name" property="companyName"/>
+        <result column="company_description" property="companyDescription"/>
+        <result column="company_logo" property="companyLogo"/>
+        <result column="industry" property="industry"/>
+        <result column="scale" property="companySize"/>
+        <result column="company_size" property="companySize"/>
+        <result column="address" property="companyAddress"/>
+        <result column="title" property="title"/>
+        <result column="category" property="category"/>
+        <result column="description" property="description"/>
+        <result column="requirements" property="requirements"/>
+        <result column="salary_min" property="salaryMin"/>
+        <result column="salary_max" property="salaryMax"/>
+        <result column="salary_unit" property="salaryUnit"/>
+        <result column="work_city" property="workCity"/>
+        <result column="experience_required" property="experienceRequired"/>
+        <result column="education_required" property="educationRequired"/>
+        <result column="work_type" property="workType"/>
+        <result column="status" property="status"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="collect_count" property="collectCount"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="findByCompanyId" resultMap="BaseResultMap">
+        SELECT * FROM job_position WHERE company_id = #{companyId} ORDER BY create_time DESC
+    </select>
+    
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT jp.*, c.description as company_description, c.company_name, c.industry, c.scale, c.address, c.logo as company_logo
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.id = #{id}
+    </select>
+    
+    <select id="findByCompanyIdWithPagination" resultMap="BaseResultMap">
+        SELECT * FROM job_position 
+        WHERE company_id = #{companyId} 
+        ORDER BY create_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countByCompanyId" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position WHERE company_id = #{companyId}
+    </select>
+    
+    <select id="findAllJobs" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        ORDER BY jp.create_time DESC
+    </select>
+    
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = #{status} 
+        ORDER BY jp.create_time DESC
+    </select>
+    
+    <select id="findAllJobsWithPagination" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        ORDER BY jp.create_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="findByStatusWithPagination" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = #{status} 
+        ORDER BY jp.create_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countAllJobs" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position
+    </select>
+    
+    <select id="countByStatus" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position WHERE status = #{status}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO job_position 
+        (company_id, title, category, description, requirements, salary_min, salary_max, 
+         salary_unit, work_city, experience_required, education_required, work_type, 
+         status, view_count, collect_count, publish_time, create_time, update_time)
+        VALUES 
+        (#{companyId}, #{title}, #{category}, #{description}, #{requirements}, #{salaryMin}, #{salaryMax},
+         #{salaryUnit}, #{workCity}, #{experienceRequired}, #{educationRequired}, #{workType},
+         #{status}, #{viewCount}, #{collectCount}, #{publishTime}, NOW(), NOW())
+    </insert>
+    
+    <update id="updateById">
+        UPDATE job_position 
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="requirements != null">requirements = #{requirements},</if>
+            <if test="salaryMin != null">salary_min = #{salaryMin},</if>
+            <if test="salaryMax != null">salary_max = #{salaryMax},</if>
+            <if test="salaryUnit != null">salary_unit = #{salaryUnit},</if>
+            <if test="workCity != null">work_city = #{workCity},</if>
+            <if test="experienceRequired != null">experience_required = #{experienceRequired},</if>
+            <if test="educationRequired != null">education_required = #{educationRequired},</if>
+            <if test="workType != null">work_type = #{workType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="viewCount != null">view_count = #{viewCount},</if>
+            <if test="collectCount != null">collect_count = #{collectCount},</if>
+            <if test="publishTime != null">publish_time = #{publishTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="deleteById">
+        DELETE FROM job_position WHERE id = #{id}
+    </delete>
+    
+    <!-- 企业搜索职位 -->
+    <select id="findByCompanyIdWithSearch" resultMap="BaseResultMap">
+        SELECT * FROM job_position 
+        WHERE company_id = #{companyId}
+        <choose>
+            <when test="searchType == 'title' and keyword != null and keyword != ''">
+                AND title LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'category' and keyword != null and keyword != ''">
+                AND category LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'workCity' and keyword != null and keyword != ''">
+                AND work_city LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+        </choose>
+        ORDER BY create_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countByCompanyIdWithSearch" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position 
+        WHERE company_id = #{companyId}
+        <choose>
+            <when test="searchType == 'title' and keyword != null and keyword != ''">
+                AND title LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'category' and keyword != null and keyword != ''">
+                AND category LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'workCity' and keyword != null and keyword != ''">
+                AND work_city LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+        </choose>
+    </select>
+    
+    <!-- 管理员搜索职位 -->
+    <select id="findAllJobsWithSearch" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE 1=1
+        <choose>
+            <when test="searchType == 'title' and keyword != null and keyword != ''">
+                AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'companyName' and keyword != null and keyword != ''">
+                AND c.company_name LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'category' and keyword != null and keyword != ''">
+                AND jp.category LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'workCity' and keyword != null and keyword != ''">
+                AND jp.work_city LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+        </choose>
+        ORDER BY jp.create_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countAllJobsWithSearch" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE 1=1
+        <choose>
+            <when test="searchType == 'title' and keyword != null and keyword != ''">
+                AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'companyName' and keyword != null and keyword != ''">
+                AND c.company_name LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'category' and keyword != null and keyword != ''">
+                AND jp.category LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+            <when test="searchType == 'workCity' and keyword != null and keyword != ''">
+                AND jp.work_city LIKE CONCAT('%', #{keyword}, '%')
+            </when>
+        </choose>
+    </select>
+
+    <select id="findPublicJobs" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countPublicJobs" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+    </select>
+
+    <select id="findJobsByCategory" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        AND c.industry = #{category}
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countJobsByCategory" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        AND c.industry = #{category}
+    </select>
+
+    <select id="findLatestJobs" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countLatestJobs" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+    </select>
+
+    <select id="findApprovedJobsByCompanyId" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name 
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.company_id = #{companyId}
+        AND jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countApprovedJobsByCompanyId" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.company_id = #{companyId}
+        AND jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+    </select>
+
+    <select id="findByIds" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size, c.address as company_address, c.logo as company_logo
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY jp.publish_time DESC
+    </select>
+
+    <select id="getIndustryJobStats" resultType="java.util.Map">
+        SELECT c.industry as name, COUNT(jp.id) as value
+        FROM company c
+        LEFT JOIN job_position jp ON c.id = jp.company_id
+        WHERE c.audit_status = 1 AND c.status = 1 AND jp.status = 1
+        GROUP BY c.industry
+    </select>
+
+    <select id="getTotal" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position
+        <if test="whereClause != null and whereClause != ''">
+            WHERE ${whereClause}
+        </if>
+    </select>
+
+    <select id="findJobsWithFilters" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size, c.address as company_address, c.logo as company_logo
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        <if test="keyword != null and keyword != ''">
+            AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="experienceRequired != null and experienceRequired != ''">
+            AND jp.experience_required = #{experienceRequired}
+        </if>
+        <if test="workType != null and workType != ''">
+            AND jp.work_type = #{workType}
+        </if>
+        <if test="educationRequired != null and educationRequired != ''">
+            AND jp.education_required = #{educationRequired}
+        </if>
+        <if test="salaryRange != null and salaryRange != ''">
+            <choose>
+                <when test="salaryRange == '5k以下'">
+                    AND jp.salary_max &lt; 5
+                </when>
+                <when test="salaryRange == '5k-10k'">
+                    AND jp.salary_min &gt;= 5 AND jp.salary_max &lt;= 10
+                </when>
+                <when test="salaryRange == '10k-15k'">
+                    AND jp.salary_min &gt;= 10 AND jp.salary_max &lt;= 15
+                </when>
+                <when test="salaryRange == '15k-20k'">
+                    AND jp.salary_min &gt;= 15 AND jp.salary_max &lt;= 20
+                </when>
+                <when test="salaryRange == '20k-30k'">
+                    AND jp.salary_min &gt;= 20 AND jp.salary_max &lt;= 30
+                </when>
+                <when test="salaryRange == '30k以上'">
+                    AND jp.salary_min &gt;= 30
+                </when>
+            </choose>
+        </if>
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countJobsWithFilters" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        <if test="keyword != null and keyword != ''">
+            AND jp.title LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="experienceRequired != null and experienceRequired != ''">
+            AND jp.experience_required = #{experienceRequired}
+        </if>
+        <if test="workType != null and workType != ''">
+            AND jp.work_type = #{workType}
+        </if>
+        <if test="educationRequired != null and educationRequired != ''">
+            AND jp.education_required = #{educationRequired}
+        </if>
+        <if test="salaryRange != null and salaryRange != ''">
+            <choose>
+                <when test="salaryRange == '5k以下'">
+                    AND jp.salary_max &lt; 5
+                </when>
+                <when test="salaryRange == '5k-10k'">
+                    AND jp.salary_min &gt;= 5 AND jp.salary_max &lt;= 10
+                </when>
+                <when test="salaryRange == '10k-15k'">
+                    AND jp.salary_min &gt;= 10 AND jp.salary_max &lt;= 15
+                </when>
+                <when test="salaryRange == '15k-20k'">
+                    AND jp.salary_min &gt;= 15 AND jp.salary_max &lt;= 20
+                </when>
+                <when test="salaryRange == '20k-30k'">
+                    AND jp.salary_min &gt;= 20 AND jp.salary_max &lt;= 30
+                </when>
+                <when test="salaryRange == '30k以上'">
+                    AND jp.salary_min &gt;= 30
+                </when>
+            </choose>
+        </if>
+    </select>
+
+    <!-- 统计总岗位数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM job_position
+    </select>
+
+    <!-- 按日期统计新增岗位数 -->
+    <select id="countNewByDate" resultType="int">
+        SELECT COUNT(*) FROM job_position 
+        WHERE DATE(create_time) = #{date}
+    </select>
+
+    <!-- 统计今日新增岗位数 -->
+    <select id="countNewToday" resultType="int">
+        SELECT COUNT(*) FROM job_position 
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 增加职位浏览量 -->
+    <update id="incrementViewCount">
+        UPDATE job_position SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+
+    <update id="incrementCollectCount">
+        UPDATE job_position SET collect_count = collect_count + 1 WHERE id = #{id}
+    </update>
+
+    <update id="decrementCollectCount">
+        UPDATE job_position SET collect_count = collect_count - 1 WHERE id = #{id} AND collect_count > 0
+    </update>
+
+    <!-- 多条件搜索职位（公开查询） -->
+    <select id="searchJobs" resultMap="BaseResultMap">
+        SELECT jp.*, c.company_name, c.industry, c.scale as company_size, c.address as company_address, c.logo as company_logo
+        FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        <if test="keyword != null and keyword != ''">
+            AND (jp.title LIKE CONCAT('%', #{keyword}, '%') OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="workCity != null and workCity != ''">
+            AND jp.work_city = #{workCity}
+        </if>
+        <if test="workType != null and workType != ''">
+            AND jp.work_type = #{workType}
+        </if>
+        <if test="educationRequired != null and educationRequired != ''">
+            AND jp.education_required = #{educationRequired}
+        </if>
+        <if test="experienceRequired != null and experienceRequired != ''">
+            AND jp.experience_required = #{experienceRequired}
+        </if>
+        ORDER BY jp.publish_time DESC 
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countSearchJobs" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM job_position jp 
+        LEFT JOIN company c ON jp.company_id = c.id 
+        WHERE jp.status = 1
+        AND c.audit_status = 1
+        AND c.status = 1
+        <if test="keyword != null and keyword != ''">
+            AND (jp.title LIKE CONCAT('%', #{keyword}, '%') OR c.company_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="workCity != null and workCity != ''">
+            AND jp.work_city = #{workCity}
+        </if>
+        <if test="workType != null and workType != ''">
+            AND jp.work_type = #{workType}
+        </if>
+        <if test="educationRequired != null and educationRequired != ''">
+            AND jp.education_required = #{educationRequired}
+        </if>
+        <if test="experienceRequired != null and experienceRequired != ''">
+            AND jp.experience_required = #{experienceRequired}
+        </if>
+    </select>
+</mapper>

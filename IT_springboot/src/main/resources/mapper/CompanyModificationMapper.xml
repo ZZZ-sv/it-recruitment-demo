@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.CompanyModificationMapper">
+    
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.CompanyModification">
+        <id column="id" property="id"/>
+        <result column="company_id" property="companyId"/>
+        <result column="company_name" property="companyName"/>
+        <result column="industry" property="industry"/>
+        <result column="scale" property="scale"/>
+        <result column="financing_stage" property="financingStage"/>
+        <result column="city" property="city"/>
+        <result column="address" property="address"/>
+        <result column="contact_phone" property="contactPhone"/>
+        <result column="contact_email" property="contactEmail"/>
+        <result column="logo" property="logo"/>
+        <result column="description" property="description"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+    
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM company_modification WHERE id = #{id}
+    </select>
+    
+    <select id="findByCompanyId" resultMap="BaseResultMap">
+        SELECT * FROM company_modification WHERE company_id = #{companyId} AND audit_status = 0 ORDER BY create_time DESC LIMIT 1
+    </select>
+    
+    <select id="findPendingModifications" resultMap="BaseResultMap">
+        SELECT cm.*, c.company_name as current_company_name 
+        FROM company_modification cm
+        LEFT JOIN company c ON cm.company_id = c.id
+        WHERE cm.audit_status = 0
+        ORDER BY cm.create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="countPendingModifications" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM company_modification WHERE audit_status = 0
+    </select>
+    
+    <select id="findWithPagination" resultMap="BaseResultMap">
+        SELECT cm.*, c.company_name as current_company_name 
+        FROM company_modification cm
+        LEFT JOIN company c ON cm.company_id = c.id
+        ${whereClause}
+        ORDER BY cm.create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="getTotal" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM company_modification ${whereClause}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO company_modification 
+        (company_id, company_name, industry, scale, financing_stage, city, address, 
+         contact_phone, contact_email, logo, description, audit_status, audit_remark, create_time, update_time)
+        VALUES 
+        (#{companyId}, #{companyName}, #{industry}, #{scale}, #{financingStage}, #{city}, #{address},
+         #{contactPhone}, #{contactEmail}, #{logo}, #{description}, #{auditStatus}, #{auditRemark}, NOW(), NOW())
+    </insert>
+    
+    <update id="updateById">
+        UPDATE company_modification 
+        <set>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="industry != null">industry = #{industry},</if>
+            <if test="scale != null">scale = #{scale},</if>
+            <if test="financingStage != null">financing_stage = #{financingStage},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="contactEmail != null">contact_email = #{contactEmail},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updateAuditStatus">
+        UPDATE company_modification 
+        SET audit_status = #{auditStatus}, 
+            audit_remark = #{auditRemark},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+    
+    <delete id="deleteById">
+        DELETE FROM company_modification WHERE id = #{id}
+    </delete>
+</mapper>

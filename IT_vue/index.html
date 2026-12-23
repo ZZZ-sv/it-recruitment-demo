@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>it_vue</title>
+    <script>
+    (function(){
+      var KEYS=['user_token','company_token','admin_token','token'];
+      var SID_KEY='__lingxi_sid';
+      // 一次页面会话 = 一个独立的数据沙箱；sessionStorage 在关闭页面/新开标签页时自动清空，
+      // 因此「重新打开链接」会拿到全新 sid，服务端即为该会话加载一份全新的初始数据。
+      function genSid(){ return 's'+Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
+      function sid(){
+        var s;
+        try{
+          s=sessionStorage.getItem(SID_KEY);
+          if(!s){ s=genSid(); sessionStorage.setItem(SID_KEY,s); }
+        }catch(e){ s=window.__lingxi_sid||(window.__lingxi_sid=genSid()); }
+        return s;
+      }
+      function resetSid(){
+        try{ sessionStorage.removeItem(SID_KEY); }catch(e){}
+        window.__lingxi_sid=null;
+      }
+      // 退出登录 / 改密会清掉 localStorage 中的 token，此时一并重置数据会话，
+      // 重新登录后即为初始数据（对应「退出再重新登录回到最开始页面」）。
+      try{
+        var _ri=Storage.prototype.removeItem;
+        Storage.prototype.removeItem=function(k){
+          // 会话自身的 __lingxi_sid 不含 token，不会误触发递归
+          if(k && /token/i.test(String(k))) resetSid();
+          return _ri.call(this,k);
+        };
+        var _cl=Storage.prototype.clear;
+        Storage.prototype.clear=function(){
+          resetSid();
+          return _cl.call(this);
+        };
+      }catch(e){}
+      function roleKey(){
+        var p=location.pathname;
+        if(p==='/admin'||p.indexOf('/admin/')===0)return 'admin_token';
+        if(p==='/company'||p.indexOf('/company/')===0)return 'company_token';
+        return 'user_token';
+      }
+      function all(){
+        var out=[],seen={},order=[roleKey()].concat(KEYS);
+        try{
+          for(var i=0;i<order.length;i++){
+            var v=localStorage.getItem(order[i]);
+            if(v&&!seen[v]){seen[v]=1;out.push(v);}
+          }
+        }catch(e){}
+        return out;
+      }
+      function attach(url){
+        if(typeof url!=='string')return url;
+        if(url.indexOf('/api/')===-1 && url.indexOf('/ws/chat')===-1)return url;
+        var sep=url.indexOf('?')===-1?'?':'&';
+        var extra='sid='+encodeURIComponent(sid());
+        var list=all();
+        if(list.length)extra+='&token='+encodeURIComponent(list[0])+'&tokens='+encodeURIComponent(list.join('|'));
+        return url+sep+extra;
+      }
+      var of=window.fetch;
+      window.fetch=function(input,init){return of.call(this,typeof input==='string'?attach(input):input,init);};
+      var oo=XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open=function(m,u){var a=[].slice.call(arguments);a[1]=attach(u);return oo.apply(this,a);};
+      try{
+        var OW=window.WebSocket;
+        function WWS(u,p){return new OW(attach(u),p);}
+        WWS.prototype=OW.prototype;
+        ['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(function(k){
+          try{Object.defineProperty(WWS,k,{configurable:true,get:function(){return OW[k];}});}catch(e){}
+        });
+        window.WebSocket=WWS;
+      }catch(e){}
+    })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+
+    <!-- 演示站点提示框：说明部分功能仅作展示、不支持实际操作 -->
+    <style>
+      .demo-notice-mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;animation:demoNoticeFade .2s ease}
+      .demo-notice-box{width:min(430px,100%);background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1f2937;animation:demoNoticePop .22s ease}
+      .demo-notice-head{display:flex;align-items:center;gap:10px;padding:22px 24px 0}
+      .demo-notice-icon{width:34px;height:34px;border-radius:10px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;flex:none}
+      .demo-notice-title{font-size:17px;font-weight:600;margin:0}
+      .demo-notice-body{padding:14px 24px 4px;font-size:14px;line-height:1.85;color:#4b5563}
+      .demo-notice-body p{margin:0 0 8px}
+      .demo-notice-foot{display:flex;justify-content:flex-end;padding:18px 24px 22px}
+      .demo-notice-btn{border:0;background:#2563eb;color:#fff;font-size:14px;padding:9px 24px;border-radius:8px;cursor:pointer}
+      .demo-notice-btn:hover{background:#1d4ed8}
+      @keyframes demoNoticeFade{from{opacity:0}to{opacity:1}}
+      @keyframes demoNoticePop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+      @media (max-width:480px){.demo-notice-head,.demo-notice-body,.demo-notice-foot{padding-left:18px;padding-right:18px}}
+    </style>
+    <script>
+    (function(){
+      var KEY='__lingxi_demo_notice';
+      try{ if(sessionStorage.getItem(KEY)) return; }catch(e){}
+      function show(){
+        try{ sessionStorage.setItem(KEY,'1'); }catch(e){}
+        var mask=document.createElement('div');
+        mask.className='demo-notice-mask';
+        mask.innerHTML='<div class="demo-notice-box" role="dialog" aria-modal="true" aria-label="演示站点提示">'
+          +'<div class="demo-notice-head"><div class="demo-notice-icon">i</div><h3 class="demo-notice-title">演示站点提示</h3></div>'
+          +'<div class="demo-notice-body">'
+          +'<p>本网站为功能演示环境，部分功能仅作界面展示，不支持实际业务操作与数据持久化。</p>'
+          +'<p>演示期间产生的操作数据仅在当前页面会话内有效，重新打开链接或退出重新登录后会自动恢复到初始状态。</p>'
+          +'</div>'
+          +'<div class="demo-notice-foot"><button class="demo-notice-btn" type="button">我知道了</button></div>'
+          +'</div>';
+        document.body.appendChild(mask);
+        var close=function(){ if(mask.parentNode) mask.parentNode.removeChild(mask); };
+        mask.querySelector('.demo-notice-btn').addEventListener('click',close);
+        mask.addEventListener('click',function(e){ if(e.target===mask) close(); });
+      }
+      if(document.body) show();
+      else document.addEventListener('DOMContentLoaded',show);
+    })();
+    </script>
+    <!-- 登录页测试账号提示：仅在登录表单出现时挂载，Vue 重渲染后自动补回 -->
+    <style>
+      .lx-test-acc{margin-top:14px;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,.9);border:1px solid rgba(37,99,235,.25);box-shadow:0 4px 14px rgba(0,0,0,.12);color:#1f2937;font-family:Segoe UI,Tahoma,Geneva,Verdana,sans-serif;font-size:12px;line-height:1.7;box-sizing:border-box}
+      .lx-test-acc-title{margin:0 0 4px;font-size:12.5px;font-weight:700;color:#1e3a8a}
+      .lx-test-acc-row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+      .lx-test-acc-row span{color:#4a5568}
+      .lx-test-acc-row b{color:#111827;font-weight:600}
+      .lx-test-acc-tip{margin:6px 0 0;color:#6b7280;font-size:11px}
+      @media (max-width:480px){.lx-test-acc{font-size:11px;padding:9px 10px}}
+    </style>
+    <script>
+    (function(){
+      var FLAG='data-lingxi-test-accounts';
+      function build(){
+        var d=document.createElement('div');
+        d.className='lx-test-acc';
+        d.setAttribute(FLAG,'1');
+        d.innerHTML='<p class="lx-test-acc-title">测试账号（演示用）</p>'
+          +'<div class="lx-test-acc-row"><span>测试用户账号</span><b>111 / 123456</b></div>'
+          +'<div class="lx-test-acc-row"><span>测试企业账号</span><b>alibaba / 123456</b></div>'
+          +'<div class="lx-test-acc-row"><span>测试管理员账号</span><b>admin / 123456</b></div>'
+          +'<p class="lx-test-acc-tip">密码统一为 123456，登录时请选择对应身份</p>';
+        return d;
+      }
+      function mount(){
+        var form=document.querySelector('.login-form');
+        if(!form) return false;
+        if(form.querySelector('['+FLAG+']')) return true;
+        form.appendChild(build());
+        return true;
+      }
+      mount();
+      var t=setInterval(function(){ if(mount()) clearInterval(t); },300);
+      setTimeout(function(){ clearInterval(t); },15000);
+      try{
+        var mo=new MutationObserver(function(){ mount(); });
+        mo.observe(document.documentElement||document.body,{childList:true,subtree:true});
+      }catch(e){}
+    })();
+    </script>
+  </body>
+</html>

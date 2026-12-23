@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" 
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.it_springboot.mapper.CompanyMapper">
+    
+    <resultMap id="BaseResultMap" type="com.it_springboot.entity.Company">
+        <id column="id" property="id"/>
+        <result column="company_name" property="companyName"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="industry" property="industry"/>
+        <result column="scale" property="scale"/>
+        <result column="financing_stage" property="financingStage"/>
+        <result column="city" property="city"/>
+        <result column="address" property="address"/>
+        <result column="contact_phone" property="contactPhone"/>
+        <result column="contact_email" property="contactEmail"/>
+        <result column="logo" property="logo"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="pending_audit_status" property="pendingAuditStatus"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+    </resultMap>
+    
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT * FROM company WHERE id = #{id}
+    </select>
+    
+    <select id="findByUsername" resultMap="BaseResultMap">
+        SELECT * FROM company WHERE username = #{username}
+    </select>
+    
+    <select id="findByCompanyName" resultMap="BaseResultMap">
+        SELECT * FROM company WHERE company_name = #{companyName}
+    </select>
+    
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT * FROM company WHERE status = #{status}
+    </select>
+    
+    <select id="findWithPagination" resultMap="BaseResultMap">
+        SELECT * FROM company ${whereClause} LIMIT #{offset}, #{pageSize}
+    </select>
+    
+    <select id="getTotal" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM company ${whereClause}
+    </select>
+    
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO company 
+        (company_name, username, password, industry, scale, financing_stage, city, address, 
+         contact_phone, contact_email, logo, description, status, audit_status, create_time, update_time, last_login_time)
+        VALUES 
+        (#{companyName}, #{username}, #{password}, #{industry}, #{scale}, #{financingStage}, #{city}, #{address},
+         #{contactPhone}, #{contactEmail}, #{logo}, #{description}, #{status}, #{auditStatus}, NOW(), NOW(), #{lastLoginTime})
+    </insert>
+    
+    <update id="updateById">
+        UPDATE company 
+        <set>
+            <if test="companyName != null">company_name = #{companyName},</if>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="industry != null">industry = #{industry},</if>
+            <if test="scale != null">scale = #{scale},</if>
+            <if test="financingStage != null">financing_stage = #{financingStage},</if>
+            <if test="city != null">city = #{city},</if>
+            <if test="address != null">address = #{address},</if>
+            <if test="contactPhone != null">contact_phone = #{contactPhone},</if>
+            <if test="contactEmail != null">contact_email = #{contactEmail},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="pendingAuditStatus != null">pending_audit_status = #{pendingAuditStatus},</if>
+            <if test="lastLoginTime != null">last_login_time = #{lastLoginTime},</if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <update id="updatePassword">
+        UPDATE company SET password = #{password}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <update id="updateStatus">
+        UPDATE company SET status = #{status}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <update id="updateAuditStatus">
+        UPDATE company SET audit_status = #{auditStatus}, update_time = NOW() WHERE id = #{id}
+    </update>
+    
+    <delete id="deleteById">
+        DELETE FROM company WHERE id = #{id}
+    </delete>
+    
+    <delete id="batchDelete">
+        DELETE FROM company WHERE id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+    
+    <update id="updateLastLoginTime">
+        UPDATE company SET last_login_time = #{lastLoginTime}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="updateLogo">
+        UPDATE company SET logo = #{logo}, update_time = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="findPublicCompanies" resultMap="BaseResultMap">
+        SELECT * FROM company
+        WHERE audit_status = 1
+        AND status = 1
+        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countPublicCompanies" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM company
+        WHERE audit_status = 1
+        AND status = 1
+        AND company_name LIKE CONCAT('%', #{keyword}, '%')
+    </select>
+
+    <select id="findByIds" resultMap="BaseResultMap">
+        SELECT * FROM company
+        WHERE id IN
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 统计总企业数 -->
+    <select id="countTotal" resultType="int">
+        SELECT COUNT(*) FROM company
+    </select>
+
+    <!-- 统计已审核通过的企业数 -->
+    <select id="countApproved" resultType="int">
+        SELECT COUNT(*) FROM company 
+        WHERE audit_status = 1
+    </select>
+
+    <!-- 统计今日活跃企业数 -->
+    <select id="countActiveToday" resultType="int">
+        SELECT COUNT(*) FROM company 
+        WHERE DATE(last_login_time) = CURDATE()
+    </select>
+
+    <!-- 统计今日新增企业数 -->
+    <select id="countNewToday" resultType="int">
+        SELECT COUNT(*) FROM company 
+        WHERE DATE(create_time) = CURDATE()
+    </select>
+
+    <!-- 按日期统计活跃企业数 -->
+    <select id="countActiveByDate" resultType="int">
+        SELECT COUNT(*) FROM company 
+        WHERE DATE(last_login_time) = #{date}
+    </select>
+
+    <!-- 按日期统计新增企业数 -->
+    <select id="countNewByDate" resultType="int">
+        SELECT COUNT(*) FROM company 
+        WHERE DATE(create_time) = #{date}
+    </select>
+</mapper>
